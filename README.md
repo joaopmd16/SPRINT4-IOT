@@ -27,3 +27,13 @@ FIAP · Inteligência Artificial · 2º semestre de 2026
 | `Sprint4_IoT_Documentacao_Final.pdf` | Entregável principal |
 | `documentacao_final_iot.md` | Mesmo conteúdo em Markdown |
 | `evidencias/` | Figuras, resultado do teste do modelo e script |
+
+## Estrutura do repositório
+
+| Pasta / arquivo | Conteúdo |
+|---|---|
+| `Sprint4_IoT_Documentacao_Final.pdf` | **Documentação final (entregável)** |
+| `Resumo_Sprint4_iot.pdf` | Resumo do que foi feito |
+| `sprint3/` | Entrega da Sprint 3 (firmware ESP32, `coletor.py`, `visualizar.py`, base CSV e gráfico) |
+| `sistema_final/` | Versão final do IMS Forzy: firmware RMS, `serial_bridge.py`, `daily_bridge.py`, autoencoder (`treinar_modelo.py`, `modelo.js`) e dados (`data/`, `dados/`) |
+| `evidencias/` | Figuras, prints das telas e o script `gerar_evidencias.py` |

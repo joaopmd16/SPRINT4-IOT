@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forzy — Dashboard MPU6050</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg2: #030603;
+      --card: rgba(8,16,10,.72);
+      --card-border: rgba(34,197,94,.16);
+      --card-hover: rgba(34,197,94,.09);
+      --glass: rgba(34,197,94,.045);
+      --text: #eaf5ec;
+      --text2: #7fa88c;
+      --accent: #16a34a;
+      --accent2: #22c55e;
+      --accent-glow: rgba(34,197,94,.28);
+      --success: #22c55e;
+      --success-glow: rgba(34,197,94,.22);
+      --danger: #f43f5e;
+      --danger-glow: rgba(244,63,94,.2);
+      --warning: #f59e0b;
+      --blue: #2dd4bf;
+      --cyan: #4ade80;
+      --ax-color: #4ade80;
+      --ay-color: #22c55e;
+      --az-color: #a3e635;
+      --mag-color: #2dd4bf;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.2); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Animated bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(34,197,94,.14), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(22,163,74,.08), transparent),
+        radial-gradient(ellipse 50% 30% at 10% 60%, rgba(163,230,53,.05), transparent);
+    }
+
+    /* ── Header ── */
+    .header {
+      padding: 22px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      border-bottom: 1px solid rgba(34,197,94,.1);
+      margin-bottom: 6px;
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(0,0,0,.6);
+    }
+    .logo {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: #04140a;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+    .header-text h1 {
+      font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em;
+      background: linear-gradient(135deg, #eaf5ec, #4ade80);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .header-text p { font-size: .85rem; color: var(--text2); margin-top: 2px; }
+
+    /* ── Layout ── */
+    .layout {
+      max-width: 1440px; margin: 0 auto; padding: 4px 24px 34px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; max-width: 640px; } }
+    .col { display: flex; flex-direction: column; gap: 18px; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 8px 30px -12px rgba(0,0,0,.5);
+      transition: border-color .3s, transform .25s, box-shadow .3s;
+      animation: fadeUp .5s ease both;
+    }
+    .card:hover { border-color: rgba(99,118,255,.28); transform: translateY(-2px); box-shadow: 0 14px 34px -14px rgba(0,0,0,.6); }
+    .col .card:nth-child(1) { animation-delay: .02s; }
+    .col .card:nth-child(2) { animation-delay: .08s; }
+    .col .card:nth-child(3) { animation-delay: .14s; }
+    .card-title {
+      font-size: .8rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--text2); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title .icon { font-size: 1rem; }
+
+    /* ── Status ── */
+    .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger-glow);
+    }
+    .status-dot.on {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success-glow);
+      animation: glow 2s ease-in-out infinite;
+    }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 8px var(--success-glow); } 50% { box-shadow: 0 0 16px var(--success-glow); } }
+    .status-label { font-size: .85rem; font-weight: 600; }
+
+    /* ── Buttons ── */
+    .btn {
+      border: none; border-radius: var(--radius-sm); padding: 10px 18px;
+      font-family: inherit; font-size: .85rem; font-weight: 600;
+      cursor: pointer; transition: all .2s; color: #fff;
+      display: inline-flex; align-items: center; gap: 8px;
+      position: relative; overflow: hidden;
+    }
+    .btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,.1), transparent);
+      pointer-events: none;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+    .btn-accent  { background: linear-gradient(135deg, var(--accent), #4f46e5); }
+    .btn-danger  { background: linear-gradient(135deg, var(--danger), #dc2626); }
+    .btn-success { background: linear-gradient(135deg, var(--success), #059669); }
+    .btn-warning { background: linear-gradient(135deg, var(--warning), #d97706); color: #000; }
+    .btn-cyan    { background: linear-gradient(135deg, var(--cyan), #0891b2); }
+    .btn-ghost   { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+    .btn-ghost::after { display: none; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* ── Metrics ── */
+    .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 14px 0; }
+    @media (max-width: 460px) { .metrics { grid-template-columns: 1fr 1fr; } }
+    .m-box {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: background .2s, border-color .2s;
+    }
+    .m-box:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); }
+    .m-box::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: 3px 3px 0 0;
+    }
+    .m-box.x::before { background: var(--ax-color); }
+    .m-box.y::before { background: var(--ay-color); }
+    .m-box.z::before { background: var(--az-color); }
+    .m-box.m::before { background: var(--mag-color); }
+    .m-label { font-size: .65rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text2); }
+    .m-val { font-size: 1.4rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+    .m-box.x .m-val { color: var(--ax-color); }
+    .m-box.y .m-val { color: var(--ay-color); }
+    .m-box.z .m-val { color: var(--az-color); }
+    .m-box.m .m-val { color: var(--mag-color); }
+
+    /* ── Condition Alert ── */
+    .cond {
+      padding: 14px; border-radius: var(--radius-sm); text-align: center;
+      font-weight: 700; font-size: 1rem; margin: 8px 0;
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+      transition: all .4s;
+    }
+    .cond.normal {
+      background: var(--success-glow); color: #34d399;
+      border-color: rgba(16,185,129,.3);
+    }
+    .cond.anomala {
+      background: var(--danger-glow); color: #fb7185;
+      border-color: rgba(244,63,94,.3);
+      animation: pulse-alert 1.5s infinite;
+    }
+    @keyframes pulse-alert { 0%,100% { opacity: 1; } 50% { opacity: .7; } }
+
+    /* ── Recording Section ── */
+    .rec-section {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+    .rec-section h4 { font-size: .8rem; font-weight: 600; color: var(--text2); margin-bottom: 10px; }
+    .class-toggle {
+      display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden;
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    .class-opt {
+      flex: 1; padding: 10px; text-align: center;
+      font-family: inherit; font-size: .8rem; font-weight: 600;
+      background: transparent; color: var(--text2); border: none;
+      cursor: pointer; transition: all .25s;
+    }
+    .class-opt:first-child { border-right: 1px solid rgba(255,255,255,.1); }
+    .class-opt.active {
+      background: linear-gradient(135deg, rgba(99,102,241,.2), rgba(99,102,241,.1));
+      color: var(--accent2);
+    }
+    .class-opt:disabled { opacity: .4; cursor: not-allowed; }
+    .class-toggle.readonly .class-opt { cursor: default; transition: background .3s, color .3s; }
+
+    .progress-bar {
+      width: 100%; height: 6px; border-radius: 3px;
+      background: rgba(255,255,255,.06); margin: 12px 0; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width .3s;
+    }
+    .rec-info { font-size: .78rem; color: var(--text2); line-height: 1.4; }
+    .rec-info b { color: var(--text); }
+
+    /* Recording indicator */
+    .rec-badge {
+      display: none; align-items: center; gap: 6px;
+      font-size: .75rem; font-weight: 600; color: var(--danger);
+      margin-bottom: 8px;
+    }
+    .rec-badge.on { display: inline-flex; }
+    .rec-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--danger);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+
+    /* ── Stats Counter ── */
+    .stats-row {
+      display: flex; gap: 12px; margin: 10px 0;
+      font-size: .78rem; color: var(--text2);
+    }
+    .stat-chip {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 20px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+    .stat-chip b { color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: .85rem; }
+
+    /* ── Chart ── */
+    .chart-wrap {
+      position: relative; width: 100%; height: 460px;
+      background: rgba(0,0,0,.25);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,.05);
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Legend */
+    .legend { display: flex; gap: 16px; margin-top: 10px; justify-content: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--text2); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* ── Log ── */
+    .log-box {
+      background: rgba(0,0,0,.4);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,.04);
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', monospace; font-size: .75rem; line-height: 1.6;
+      height: 140px; overflow-y: auto;
+      color: var(--success);
+    }
+    .log-box::-webkit-scrollbar { width: 4px; }
+    .log-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+
+    /* ── Report ── */
+    .report-card { grid-column: 1 / -1; }
+    .stats-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom: 16px; }
+    .stats-table th {
+      padding: 10px 14px; text-align: left; font-size: .7rem; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--text2); border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .stats-table td {
+      padding: 10px 14px; font-family: 'JetBrains Mono', monospace;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .stats-table tr:hover td { background: rgba(255,255,255,.02); }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { text-align: center; }
+    .compare-chart {
+      width: 100%; height: 200px;
+      background: rgba(0,0,0,.25);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,.05);
+      overflow: hidden;
+    }
+    .compare-label {
+      font-size: .8rem; font-weight: 600; color: var(--text2);
+      margin-top: 8px;
+    }
+
+    /* Full-width */
+    .full { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="logo">F</div>
+  <div class="header-text">
+    <h1>Dashboard MPU6050</h1>
+    <p>Monitoramento de Vibração em Tempo Real — Sprint IoT</p>
+  </div>
+</div>
+
+<!-- ── Layout ── -->
+<div class="layout">
+
+  <!-- ═══ LEFT ═══ -->
+  <div class="col">
+
+    <!-- Connection -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚡</span> CONEXÃO</div>
+      <div class="status-row">
+        <div class="status-dot" id="dot"></div>
+        <span class="status-label" id="statusLabel">Desconectado</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-accent" id="btnConnect">Conectar ESP32</button>
+        <button class="btn btn-danger" id="btnDisconnect" style="display:none;">Desconectar</button>
+      </div>
+
+      <div class="metrics">
+        <div class="m-box x"><div class="m-label">Eixo X</div><div class="m-val" id="vX">—</div></div>
+        <div class="m-box y"><div class="m-label">Eixo Y</div><div class="m-val" id="vY">—</div></div>
+        <div class="m-box z"><div class="m-label">Eixo Z</div><div class="m-val" id="vZ">—</div></div>
+        <div class="m-box m"><div class="m-label">Mag</div><div class="m-val" id="vM">—</div></div>
+      </div>
+
+      <div class="cond" id="condAlert">Aguardando Conexão</div>
+    </div>
+
+    <!-- Recording -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🔴</span> GRAVAÇÃO</div>
+      <div class="rec-badge" id="recBadge"><div class="rec-dot"></div> GRAVANDO</div>
+      <div class="rec-section">
+        <h4>Classificação automática (Normal + Anômala juntos):</h4>
+        <div class="class-toggle readonly">
+          <button class="class-opt active" data-c="normal" id="clsN" tabindex="-1">✅ Normal</button>
+          <button class="class-opt" data-c="anomala" id="clsA" tabindex="-1">⚠️ Anômala</button>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="btn-row">
+            <button class="btn btn-success" id="btnRec">▶ Gravar 60s</button>
+            <button class="btn btn-danger" id="btnStop" style="display:none;">■ Parar</button>
+          </div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+        <div class="rec-info" id="recInfo">Conecte o ESP32 para começar a gravação.</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-chip">✅ Normal: <b id="cntN">0</b></div>
+        <div class="stat-chip">⚠️ Anômala: <b id="cntA">0</b></div>
+        <div class="stat-chip">Total: <b id="cntT">0</b></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-warning" id="btnCSV" disabled>⬇ CSV</button>
+        <button class="btn btn-ghost" id="btnClear" disabled>🗑 Limpar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT ═══ -->
+  <div class="col">
+
+    <!-- Realtime Chart -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📈</span> SINAL EM TEMPO REAL — JANELA DE 3s</div>
+      <div class="chart-wrap"><canvas id="chartRT"></canvas></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ax-color)"></div> Eixo X</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ay-color)"></div> Eixo Y</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--az-color)"></div> Eixo Z</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--mag-color)"></div> Magnitude</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> CONSOLE</div>
+      <div class="log-box" id="logBox">Sistema pronto.</div>
+    </div>
+
+    <!-- History -->
+    <div class="card" id="historyCard" style="display:none;">
+      <div class="card-title"><span class="icon">🗂</span> HISTÓRICO DE GRAVAÇÕES</div>
+      <div id="historyList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <!-- Report (auto-updates live as data arrives from both classes) -->
+    <div class="card" id="reportCard" style="display:none;">
+      <div class="card-title"><span class="icon">📊</span> RELATÓRIO COMPARATIVO <span style="font-weight:400;font-size:.7rem;color:var(--text2);text-transform:none;letter-spacing:0">(ao vivo)</span></div>
+      <table class="stats-table" id="statsTable">
+        <thead><tr><th>Métrica</th><th style="color:var(--success)">Normal</th><th style="color:var(--danger)">Anômala</th></tr></thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+      <div class="compare-grid">
+        <div class="compare-box">
+          <div class="compare-chart"><canvas id="chartN"></canvas></div>
+          <div class="compare-label">✅ Condição Normal (repouso)</div>
+        </div>
+        <div class="compare-box">
+          <div class="compare-chart"><canvas id="chartA"></canvas></div>
+          <div class="compare-label">⚠️ Condição Anômala (vibrando)</div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:16px; justify-content: center;">
+        <button class="btn btn-warning" id="btnDlReport">⬇ Baixar Imagem do Relatório (.png)</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<script>
+const $ = id => document.getElementById(id);
+
+// ── Elements ──
+const dot = $('dot'), statusLabel = $('statusLabel');
+const btnConnect = $('btnConnect'), btnDisconnect = $('btnDisconnect');
+const vX=$('vX'), vY=$('vY'), vZ=$('vZ'), vM=$('vM'), condAlert=$('condAlert');
+const clsN=$('clsN'), clsA=$('clsA');
+const btnRec=$('btnRec'), btnStop=$('btnStop'), progFill=$('progFill'), recInfo=$('recInfo'), recBadge=$('recBadge');
+const cntN=$('cntN'), cntA=$('cntA'), cntT=$('cntT');
+const btnCSV=$('btnCSV'), btnClear=$('btnClear');
+const logBox=$('logBox');
+const chartRT=$('chartRT'), ctxRT=chartRT.getContext('2d');
+const reportCard=$('reportCard');
+
+// ── State ──
+let port=null, reader=null, keepReading=false;
+let curClass='normal', isRec=false, recStart=0, recTimer=null;
+const REC_DUR=60;
+const MAX=300;
+const rt={x:Array(MAX).fill(0),y:Array(MAX).fill(0),z:Array(MAX).fill(1),m:Array(MAX).fill(1)};
+let mags=[];
+const THR=0.15;
+let db=[];
+let lastReportAt=0;
+let history=[];
+const historyCard=$('historyCard'), historyList=$('historyList');
+
+// ── Log ──
+function log(msg){const d=document.createElement('div');d.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;logBox.appendChild(d);logBox.scrollTop=logBox.scrollHeight;}
+
+// ── Class indicator (automático — não é mais selecionável, apenas reflete a classificação em tempo real) ──
+function setClassIndicator(c){
+  curClass=c;
+  clsN.classList.toggle('active',c==='normal');
+  clsA.classList.toggle('active',c==='anomala');
+}
+
+// ── Counts ──
+function updCounts(){
+  const n=db.filter(d=>d.c==='normal').length, a=db.filter(d=>d.c==='anomala').length;
+  cntN.textContent=n; cntA.textContent=a; cntT.textContent=db.length;
+  btnCSV.disabled=db.length===0; btnClear.disabled=db.length===0;
+  if(n>0&&a>0){
+    const now=Date.now();
+    if(now-lastReportAt>600){ lastReportAt=now; generateReport(); }
+  }
+}
+
+// ── Canvas ──
+function fit(cv){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;}
+function resizeAll(){fit(chartRT);drawRT();}
+window.addEventListener('resize',resizeAll);
+setTimeout(resizeAll,100);
+
+// ── Realtime Chart ──
+function drawRT(){
+  const c=ctxRT,w=chartRT.width,h=chartRT.height;
+  c.clearRect(0,0,w,h);
+  const mid=h/2, sc=h/8;
+
+  // Grid lines
+  for(let g=-3;g<=3;g++){
+    const y=mid-g*sc;
+    c.strokeStyle=g===0?'rgba(255,255,255,.08)':'rgba(255,255,255,.03)';
+    c.lineWidth=g===0?1.5:1;
+    c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();
+  }
+  // Labels
+  c.fillStyle='rgba(255,255,255,.15)';c.font='500 10px JetBrains Mono';
+  c.fillText('0g',6,mid-3);c.fillText('1g',6,mid-sc-3);c.fillText('-1g',6,mid+sc-3);
+
+  function plot(arr,color,lw){
+    c.beginPath();c.strokeStyle=color;c.lineWidth=lw;c.globalAlpha=.85;
+    for(let i=0;i<MAX;i++){
+      const px=(i/(MAX-1))*w, py=mid-arr[i]*sc;
+      i===0?c.moveTo(px,py):c.lineTo(px,py);
+    }
+    c.stroke();c.globalAlpha=1;
+  }
+  plot(rt.x,'#4ade80',1.5);
+  plot(rt.y,'#22c55e',1.5);
+  plot(rt.z,'#a3e635',1.5);
+  plot(rt.m,'#2dd4bf',2.2);
+}
+
+// ── Process Sample ──
+function proc(ax,ay,az){
+  const mag=Math.sqrt(ax*ax+ay*ay+az*az);
+  vX.textContent=ax.toFixed(4);vY.textContent=ay.toFixed(4);
+  vZ.textContent=az.toFixed(4);vM.textContent=mag.toFixed(4);
+  rt.x.shift();rt.x.push(ax);rt.y.shift();rt.y.push(ay);
+  rt.z.shift();rt.z.push(az);rt.m.shift();rt.m.push(mag);
+
+  mags.push(mag);if(mags.length>50)mags.shift();
+  if(mags.length>=20){
+    const mn=mags.reduce((a,b)=>a+b,0)/mags.length;
+    const std=Math.sqrt(mags.reduce((s,v)=>s+(v-mn)**2,0)/mags.length);
+    if(std>THR){condAlert.textContent='⚠️ CONDIÇÃO ANÔMALA (VIBRANDO)';condAlert.className='cond anomala';setClassIndicator('anomala');}
+    else{condAlert.textContent='✅ CONDIÇÃO NORMAL (ESTÁVEL)';condAlert.className='cond normal';setClassIndicator('normal');}
+  }
+
+  if(isRec){
+    const ts=new Date().toISOString().replace('T',' ').slice(0,23);
+    db.push({ts,ax:+ax.toFixed(4),ay:+ay.toFixed(4),az:+az.toFixed(4),c:curClass});
+    updCounts();
+  }
+  drawRT();
+}
+
+// ── Recording (captura Normal + Anômala juntos, classificado em tempo real) ──
+btnRec.onclick=()=>{
+  if(!port){log('Conecte o ESP32 primeiro!');return;}
+  archivePrevious();
+  isRec=true;recStart=Date.now();
+  btnRec.style.display='none';btnStop.style.display='inline-flex';
+  recBadge.classList.add('on');
+  log(`Gravando ${REC_DUR}s — Normal e Anômala classificados automaticamente...`);
+  recTimer=setInterval(()=>{
+    const el=(Date.now()-recStart)/1000, pct=Math.min(100,(el/REC_DUR)*100);
+    progFill.style.width=pct+'%';
+    const n=db.filter(d=>d.c==='normal').length, a=db.filter(d=>d.c==='anomala').length;
+    recInfo.innerHTML=`Gravando <b>${el.toFixed(0)}s / ${REC_DUR}s</b> · ✅ <b>${n}</b> normal · ⚠️ <b>${a}</b> anômala`;
+    if(el>=REC_DUR)stopRec();
+  },200);
+};
+// ── History (arquiva a gravação anterior ao iniciar uma nova) ──
+function archivePrevious(){
+  if(!db.length)return;
+  const n=db.filter(d=>d.c==='normal').length, a=db.filter(d=>d.c==='anomala').length;
+  history.unshift({date:new Date().toLocaleString('pt-BR'),n,a,total:db.length,data:db});
+  db=[];reportGenerated=false;reportCard.style.display='none';
+  updCounts();renderHistory();
+  log('Gravação anterior movida para o histórico.');
+}
+function renderHistory(){
+  historyCard.style.display=history.length?'block':'none';
+  historyList.innerHTML='';
+  history.forEach((h,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;background:var(--glass);border:1px solid var(--card-border);border-radius:10px;padding:10px 12px;font-size:.78rem;';
+    row.innerHTML=`<div><b>#${history.length-i}</b> · ${h.date}<br><span style="color:var(--text2)">✅ ${h.n} normal · ⚠️ ${h.a} anômala · ${h.total} total</span></div>`;
+    const dl=document.createElement('button');
+    dl.className='btn btn-ghost';dl.style.cssText='padding:6px 10px;font-size:.7rem;';
+    dl.textContent='⬇ CSV';
+    dl.onclick=()=>{
+      let csv='timestamp,aceleracao_x,aceleracao_y,aceleracao_z,classe\n';
+      for(const d of h.data)csv+=`${d.ts},${d.ax},${d.ay},${d.az},${d.c}\n`;
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+      a.download=`gravacao_${history.length-i}.csv`;a.click();
+    };
+    row.appendChild(dl);
+    historyList.appendChild(row);
+  });
+}
+
+function stopRec(){
+  isRec=false;clearInterval(recTimer);
+  btnRec.style.display='inline-flex';btnStop.style.display='none';
+  recBadge.classList.remove('on');
+  progFill.style.width='0%';
+  const n=db.filter(d=>d.c==='normal').length, a=db.filter(d=>d.c==='anomala').length;
+  recInfo.innerHTML=`Concluído! ✅ <b>${n}</b> normal · ⚠️ <b>${a}</b> anômala.`;
+  log(`Gravação concluída — ${n} normal, ${a} anômala.`);updCounts();
+}
+btnStop.onclick=stopRec;
+
+// ── CSV Download ──
+btnCSV.onclick=()=>{
+  if(!db.length)return;
+  let csv='timestamp,aceleracao_x,aceleracao_y,aceleracao_z,classe\n';
+  for(const d of db)csv+=`${d.ts},${d.ax},${d.ay},${d.az},${d.c}\n`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='dados_coleta_sprint.csv';a.click();
+  log(`CSV baixado (${db.length} amostras).`);
+};
+
+// ── Clear ──
+btnClear.onclick=()=>{
+  if(confirm('Apagar todos os dados gravados?')){
+    db=[];reportGenerated=false;updCounts();recInfo.textContent='Dados limpos.';reportCard.style.display='none';log('Dados limpos.');
+  }
+};
+
+// ── Report (gerado/atualizado automaticamente assim que há dados das duas classes) ──
+function rms(arr){const m=arr.reduce((a,b)=>a+b,0)/arr.length;return Math.sqrt(arr.reduce((s,v)=>s+(v-m)**2,0)/arr.length);}
+let reportGenerated=false;
+
+function generateReport(){
+  const norm=db.filter(d=>d.c==='normal'),anom=db.filter(d=>d.c==='anomala');
+  if(!norm.length||!anom.length)return;
+  const s=arr=>({rx:rms(arr.map(d=>d.ax)),ry:rms(arr.map(d=>d.ay)),rz:rms(arr.map(d=>d.az)),rm:rms(arr.map(d=>Math.sqrt(d.ax**2+d.ay**2+d.az**2))),n:arr.length});
+  const sN=s(norm),sA=s(anom);
+  const tb=$('statsBody');tb.innerHTML='';
+  [[`Amostras`,sN.n,sA.n],[`RMS Eixo X (g)`,sN.rx.toFixed(4),sA.rx.toFixed(4)],[`RMS Eixo Y (g)`,sN.ry.toFixed(4),sA.ry.toFixed(4)],[`RMS Eixo Z (g)`,sN.rz.toFixed(4),sA.rz.toFixed(4)],[`RMS Magnitude (g)`,sN.rm.toFixed(4),sA.rm.toFixed(4)]].forEach(([l,vn,va])=>{
+    const tr=document.createElement('tr');tr.innerHTML=`<td>${l}</td><td>${vn}</td><td>${va}</td>`;tb.appendChild(tr);
+  });
+  drawCmp('chartN',norm);drawCmp('chartA',anom);
+  reportCard.style.display='block';
+  if(!reportGenerated){reportGenerated=true;log('Relatório gráfico gerado automaticamente.');}
+}
+
+function downsample(arr,n){
+  if(arr.length<=n)return arr;
+  const out=[];
+  for(let i=0;i<n;i++)out.push(arr[Math.floor(i*(arr.length-1)/(n-1))]);
+  return out;
+}
+
+function drawCmp(id,data){
+  const cv=$(id);fit(cv);const c=cv.getContext('2d'),w=cv.width,h=cv.height;
+  c.clearRect(0,0,w,h);
+  const sl=downsample(data,300),mid=h/2,sc=h/8;
+  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;c.beginPath();c.moveTo(0,mid);c.lineTo(w,mid);c.stroke();
+  function p(arr,col){c.beginPath();c.strokeStyle=col;c.lineWidth=1.5;
+    for(let i=0;i<sl.length;i++){const px=(i/(sl.length-1))*w,py=mid-arr[i]*sc;i===0?c.moveTo(px,py):c.lineTo(px,py);}c.stroke();}
+  p(sl.map(d=>d.ax),'#4ade80');p(sl.map(d=>d.ay),'#22c55e');p(sl.map(d=>d.az),'#a3e635');
+  p(sl.map(d=>Math.sqrt(d.ax**2+d.ay**2+d.az**2)),'#2dd4bf');
+}
+
+// ── Download Report Image ──
+$('btnDlReport').onclick=()=>{
+  const W=1200,H=700,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  // BG
+  const gr=c.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#000000');gr.addColorStop(1,'#030603');
+  c.fillStyle=gr;c.fillRect(0,0,W,H);
+  // Title
+  c.fillStyle='#eaf5ec';c.font='bold 24px Inter, sans-serif';c.fillText('Relatório — Vibração MPU6050 (ESP32)',30,42);
+  // Stats
+  const norm=db.filter(d=>d.c==='normal'),anom=db.filter(d=>d.c==='anomala');
+  const s=arr=>({rx:rms(arr.map(d=>d.ax)),ry:rms(arr.map(d=>d.ay)),rz:rms(arr.map(d=>d.az)),rm:rms(arr.map(d=>Math.sqrt(d.ax**2+d.ay**2+d.az**2))),n:arr.length});
+  const sN=s(norm),sA=s(anom);
+  c.font='13px Inter';c.fillStyle='#7fa88c';
+  c.fillText(`Normal: ${sN.n} amostras · RMS X=${sN.rx.toFixed(4)}g  Y=${sN.ry.toFixed(4)}g  Z=${sN.rz.toFixed(4)}g  Mag=${sN.rm.toFixed(4)}g`,30,72);
+  c.fillText(`Anômala: ${sA.n} amostras · RMS X=${sA.rx.toFixed(4)}g  Y=${sA.ry.toFixed(4)}g  Z=${sA.rz.toFixed(4)}g  Mag=${sA.rm.toFixed(4)}g`,30,94);
+  // Charts
+  function mini(data,lbl,ox,oy,cw,ch){
+    c.fillStyle='rgba(8,16,10,.85)';c.fillRect(ox,oy,cw,ch);
+    c.strokeStyle='rgba(34,197,94,.18)';c.lineWidth=1;c.strokeRect(ox,oy,cw,ch);
+    c.fillStyle='#eaf5ec';c.font='bold 13px Inter';c.fillText(lbl,ox+12,oy+22);
+    const sl=downsample(data,300),my=oy+ch/2,sc2=ch/8;
+    c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=.5;c.beginPath();c.moveTo(ox,my);c.lineTo(ox+cw,my);c.stroke();
+    function p(arr,col){c.beginPath();c.strokeStyle=col;c.lineWidth=1.8;
+      for(let i=0;i<sl.length;i++){const px=ox+(i/(sl.length-1))*cw,py=my-arr[i]*sc2;i===0?c.moveTo(px,py):c.lineTo(px,py);}c.stroke();}
+    p(sl.map(d=>d.ax),'#4ade80');p(sl.map(d=>d.ay),'#22c55e');p(sl.map(d=>d.az),'#a3e635');
+    p(sl.map(d=>Math.sqrt(d.ax**2+d.ay**2+d.az**2)),'#2dd4bf');
+  }
+  mini(norm,'✅ Condição Normal (repouso)',30,120,W-60,250);
+  mini(anom,'⚠️ Condição Anômala (vibrando)',30,400,W-60,250);
+  // Legend
+  const cols=[['Eixo X','#4ade80'],['Eixo Y','#22c55e'],['Eixo Z','#a3e635'],['Magnitude','#2dd4bf']];
+  let lx=30;c.font='12px Inter';
+  cols.forEach(([l,co])=>{c.fillStyle=co;c.fillRect(lx,H-18,12,12);c.fillStyle='#7fa88c';c.fillText(l,lx+16,H-8);lx+=110;});
+  cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='comparacao_condicoes.png';a.click();log('Imagem baixada.');});
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// WEB SERIAL
+// ══════════════════════════════════════════════════════════════════════════════
+
+btnConnect.onclick=async()=>{
+  if(!('serial' in navigator)){alert('Navegador não suporta Web Serial. Use Chrome ou Edge.');return;}
+  try{
+    log('Solicitando porta...');
+    port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200,flowControl:'none'});
+    try{await port.setSignals({dataTerminalReady:false,requestToSend:false});log('DTR/RTS desativados.');}catch(e){}
+    await new Promise(r=>setTimeout(r,300));
+    log('Conectado! Aguardando dados...');
+    log('Se nada aparecer, pressione RESET no ESP32.');
+    dot.classList.add('on');statusLabel.textContent='Conectado';
+    btnConnect.style.display='none';btnDisconnect.style.display='inline-flex';
+    condAlert.textContent='Aguardando dados...';condAlert.className='cond normal';
+    recInfo.textContent='Pronto para gravar. Selecione a classe e clique Gravar.';
+    keepReading=true;readLoop();
+  }catch(e){log('Erro: '+e.message);}
+};
+
+btnDisconnect.onclick=async()=>{
+  keepReading=false;if(isRec)stopRec();
+  try{if(reader)await reader.cancel();}catch(e){}
+  try{if(port)await port.close();}catch(e){}
+  port=null;reader=null;
+  dot.classList.remove('on');statusLabel.textContent='Desconectado';
+  btnConnect.style.display='inline-flex';btnDisconnect.style.display='none';
+  condAlert.textContent='Aguardando Conexão';condAlert.className='cond';
+  log('Desconectado.');
+};
+
+async function readLoop(){
+  const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable);
+  reader=dec.readable.getReader();let buf='';
+  try{
+    while(keepReading){
+      const{value,done}=await reader.read();if(done)break;
+      buf+=value;const lines=buf.split('\n');buf=lines.pop();
+      for(const raw of lines){
+        const l=raw.trim();if(!l)continue;
+        if(l.startsWith('{')){try{const d=JSON.parse(l);proc(d.ax_rms||0,d.ay_rms||0,d.az_rms||1);}catch(e){}continue;}
+        const p=l.split(',');
+        if(p.length===3){const a=parseFloat(p[0]),b=parseFloat(p[1]),cc=parseFloat(p[2]);if(!isNaN(a)&&!isNaN(b)&&!isNaN(cc)){proc(a,b,cc);continue;}}
+        if(l.includes('AX')&&l.includes('AY')){
+          const mx=l.match(/AX[^:]*:\s*(-?\d+\.?\d*)/),my=l.match(/AY[^:]*:\s*(-?\d+\.?\d*)/),mz=l.match(/AZ[^:]*:\s*(-?\d+\.?\d*)/);
+          if(mx&&my&&mz)proc(+mx[1],+my[1],+mz[1]);
+        }
+      }
+    }
+  }catch(e){log('Erro leitura: '+e.message);}finally{reader.releaseLock();}
+}
+
+updCounts();
+</script>
+</body>
+</html>

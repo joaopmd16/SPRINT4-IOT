@@ -1,12 +1,11 @@
 # Gera as evidencias da Sprint 4 (figuras 2 a 5 + teste do autoencoder).
-# Uso: python gerar_evidencias.py <pasta que contem o clone do FORZY-PRINCIPAL>
+# Uso: python evidencias/gerar_evidencias.py   (le os dados de ../sistema_final)
 import json, re, glob, os, sys
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-SRC=sys.argv[1] if len(sys.argv)>1 else ".."  # pasta com o clone do FORZY-PRINCIPAL
 OUT=os.path.dirname(os.path.abspath(__file__))
-FZ=f"{SRC}/FORZY-PRINCIPAL"
+FZ=sys.argv[1] if len(sys.argv)>1 else os.path.join(OUT,"..","sistema_final")
 def jsobj(p):
     s=open(p,encoding="utf-8").read(); s=s[s.index("{"):].rstrip().rstrip(";")
     return s

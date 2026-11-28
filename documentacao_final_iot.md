@@ -12,16 +12,16 @@
 
 O objetivo do projeto é monitorar um motor (a bancada de bomba centrífuga da Forzy) usando IoT. A ideia é coletar medições de vibração e temperatura, mostrar essas medições num painel e usar Machine Learning para separar funcionamento normal de funcionamento anômalo.
 
-Neste documento comparamos o que foi entregue na **Sprint 3** (repositório `SPRINT3IOT`, 22/08/2026) com o que foi apresentado na **Sprint 4** (sistema IMS Forzy, repositório `FORZY-PRINCIPAL`, última versão em 24/10/2026). Nesta sprint não fizemos nenhuma coleta nova. Todos os números abaixo vêm dos arquivos que já estavam nos repositórios, e rodamos os scripts de novo para conferir.
+Neste documento comparamos o que foi entregue na **Sprint 3** (pasta `sprint3/`, 22/08/2026) com o que foi apresentado na **Sprint 4** (sistema IMS Forzy, pasta `sistema_final/`, última versão em 24/10/2026). Nesta sprint não fizemos nenhuma coleta nova. Todos os números abaixo vêm dos arquivos que estão neste repositório, e rodamos os scripts de novo para conferir.
 
 Como o enunciado pede, deixamos claro de onde veio cada dado:
 
 | Fonte de dados | Tipo | Onde está | Tamanho |
 |---|---|---|---|
-| Base da Sprint 3 (`dados_coleta_sprint.csv`) | **Simulação** (gerada pelo `coletor.py --generate-mock`, porque não conseguimos coletar a tempo com o motor) | SPRINT3IOT | 12.000 amostras (6.000 normal / 6.000 anômala) |
-| Capturas ESP32 + MPU6050 (`dados/dados_2026-*.csv`) | **Experimento representativo** (sensor real preso na bancada, maio/junho) | FORZY-PRINCIPAL | 5 arquivos, ~6.000 leituras |
-| Dataset Forzy (`data/forzy.csv`) | **Motor real** (bancada da Forzy, 2 eixos, sensores industriais IO-Link, 19/05/2026) | FORZY-PRINCIPAL | 7.183 leituras, 6 variáveis |
-| Forzy Cloud S1/S2 (`dados/forzy_cloud_log.csv`) | **Motor real** (endpoints da Forzy coletados pelo `daily_bridge.py`) | FORZY-PRINCIPAL | 410 registros (24/08, 27/08 e 06/09) |
+| Base da Sprint 3 (`dados_coleta_sprint.csv`) | **Simulação** (gerada pelo `coletor.py --generate-mock`, porque não conseguimos coletar a tempo com o motor) | `sprint3/` | 12.000 amostras (6.000 normal / 6.000 anômala) |
+| Capturas ESP32 + MPU6050 (`dados/dados_2026-*.csv`) | **Experimento representativo** (sensor real preso na bancada, maio/junho) | `sistema_final/` | 5 arquivos, ~6.000 leituras |
+| Dataset Forzy (`data/forzy.csv`) | **Motor real** (bancada da Forzy, 2 eixos, sensores industriais IO-Link, 19/05/2026) | `sistema_final/` | 7.183 leituras, 6 variáveis |
+| Forzy Cloud S1/S2 (`dados/forzy_cloud_log.csv`) | **Motor real** (endpoints da Forzy coletados pelo `daily_bridge.py`) | `sistema_final/` | 410 registros (24/08, 27/08 e 06/09) |
 
 \pagebreak
 
@@ -163,8 +163,8 @@ Nesta sprint, o teste com anomalias injetadas (seção 3.2) também foi feito pa
 
 # 5. Referências e repositórios
 
-- Sprint 3 IoT: https://github.com/joaopmd16/SPRINT3IOT
-- Sistema final (Sprint 4): https://github.com/joaopmd16/FORZY-PRINCIPAL
+- Sprint 3 IoT (firmware, coletor, base e gráfico): pasta `sprint3/` deste repositório.
+- Sistema final (Sprint 4), com firmware, bridges, modelo e dados: pasta `sistema_final/` deste repositório.
 - ISO 10816-3 – Vibração mecânica: avaliação por medições em partes não rotativas.
 - ANSI/ISA-18.2-2016 – Management of Alarm Systems for the Process Industries.
 - Goodfellow, I.; Bengio, Y.; Courville, A. *Deep Learning*. MIT Press, 2016 (cap. 14, Autoencoders).
